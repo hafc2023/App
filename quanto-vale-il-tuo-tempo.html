@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Costo Reale" />
+  <meta name="theme-color" content="#0d0d0d" />
+  <title>Quanto vale il tuo tempo?</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --gold: #c8a96e;
+      --gold-faint: rgba(200,169,110,0.12);
+      --bg: #0d0d0d;
+      --surface: #1a1a1a;
+      --surface2: #111;
+      --border: #2e2e2e;
+      --text: #f0ede6;
+      --muted: #7a7672;
+      --dim: #4a4844;
+      --mono: 'DM Mono', 'Courier New', monospace;
+      --serif: 'Playfair Display', Georgia, serif;
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type=file] { display: none; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp 0.35s ease forwards; }
+
+    /* Grain overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      opacity: 0.04;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 128px;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-bottom: 80px;
+      padding-top: env(safe-area-inset-top);
+    }
+
+    /* Header */
+    .header {
+      width: 100%;
+      max-width: 480px;
+      padding: 48px 24px 20px;
+      border-bottom: 1px solid rgba(200,169,110,0.2);
+      margin-bottom: 32px;
+    }
+    .eyebrow {
+      font-size: 10px;
+      letter-spacing: 0.3em;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .title {
+      font-family: var(--serif);
+      font-size: 30px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--text);
+    }
+    .subtitle {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+
+    /* Card */
+    .card {
+      width: 100%;
+      max-width: 480px;
+      padding: 0 24px;
+    }
+    .section { margin-bottom: 28px; }
+
+    .label {
+      font-size: 10px;
+      letter-spacing: 0.25em;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    /* Inputs */
+    .input-row {
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+    .input-row:focus-within { border-color: #3a3a3a; }
+    .prefix {
+      padding: 14px;
+      color: var(--gold);
+      font-size: 16px;
+      border-right: 1px solid var(--border);
+      min-width: 38px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    input[type=number], input[type=text] {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 18px;
+      padding: 14px 16px;
+      width: 100%;
+      letter-spacing: 0.05em;
+    }
+    input.small { font-size: 16px; }
+
+    /* Divider */
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(200,169,110,0.2), transparent);
+      margin: 28px 0;
+    }
+
+    /* Upload zone */
+    .upload-zone {
+      border: 1px dashed var(--border);
+      border-radius: 4px;
+      background: var(--surface2);
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .upload-zone:active {
+      border-color: var(--gold);
+      background: rgba(200,169,110,0.04);
+    }
+    .upload-icon { font-size: 32px; margin-bottom: 10px; display: block; }
+    .upload-text { font-size: 12px; color: var(--muted); line-height: 1.6; }
+    .upload-hint { font-size: 10px; color: var(--dim); margin-top: 8px; letter-spacing: 0.1em; }
+
+    /* Preview */
+    .preview-img {
+      width: 100%;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      display: block;
+      margin-bottom: 12px;
+      max-height: 240px;
+      object-fit: contain;
+      background: var(--surface2);
+    }
+
+    /* Buttons */
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .btn {
+      flex: 1;
+      padding: 13px 16px;
+      border-radius: 4px;
+      border: none;
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      transition: opacity 0.2s;
+      -webkit-appearance: none;
+    }
+    .btn:active { opacity: 0.7; }
+    .btn-primary { background: var(--gold); color: #0d0d0d; font-weight: 700; }
+    .btn-secondary { background: var(--surface); color: var(--gold); border: 1px solid var(--border); }
+    .btn:disabled { opacity: 0.5; pointer-events: none; }
+
+    /* Price detected */
+    .price-display {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      margin-top: 16px;
+    }
+    .price-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--gold);
+      flex-shrink: 0;
+    }
+    .price-label { font-size: 10px; color: var(--muted); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 4px; }
+    .price-value { font-family: var(--serif); font-size: 28px; color: var(--gold); font-weight: 700; }
+
+    /* Spinner */
+    .spinner-wrap { text-align: center; margin-top: 20px; }
+    .spinner {
+      width: 20px; height: 20px;
+      border: 2px solid var(--border);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 10px;
+    }
+    .spinner-label { font-size: 11px; color: var(--muted); letter-spacing: 0.15em; }
+
+    /* Error */
+    .error-box {
+      background: rgba(200,60,60,0.1);
+      border: 1px solid rgba(200,60,60,0.25);
+      border-radius: 4px;
+      padding: 12px 16px;
+      font-size: 12px;
+      color: #e07070;
+      letter-spacing: 0.05em;
+      margin-top: 14px;
+    }
+
+    /* Result card */
+    .result-card {
+      background: var(--surface2);
+      border: 1px solid rgba(200,169,110,0.25);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .result-header {
+      background: rgba(200,169,110,0.08);
+      padding: 12px 20px;
+      font-size: 10px;
+      letter-spacing: 0.25em;
+      color: var(--gold);
+      text-transform: uppercase;
+      border-bottom: 1px solid rgba(200,169,110,0.15);
+    }
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .result-item {
+      padding: 20px;
+      border-bottom: 1px solid #1e1e1e;
+      border-right: 1px solid #1e1e1e;
+    }
+    .result-item:nth-child(2n) { border-right: none; }
+    .result-num {
+      font-family: var(--serif);
+      font-size: 34px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .result-unit { font-size: 10px; color: var(--muted); letter-spacing: 0.2em; text-transform: uppercase; }
+    .result-footer { padding: 14px 20px; border-top: 1px solid #1e1e1e; font-size: 10px; color: var(--dim); letter-spacing: 0.08em; }
+
+    .hint { text-align: center; font-size: 11px; color: #3a3a3a; letter-spacing: 0.15em; padding-top: 8px; }
+
+    /* PWA install banner */
+    .install-banner {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #1a1a1a;
+      border-top: 1px solid rgba(200,169,110,0.2);
+      padding: 14px 24px calc(14px + env(safe-area-inset-bottom));
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 100;
+    }
+    .install-text { font-size: 11px; color: var(--muted); letter-spacing: 0.05em; flex: 1; line-height: 1.5; }
+    .install-text strong { color: var(--gold); }
+    .install-close {
+      background: none; border: none; color: var(--dim);
+      font-size: 18px; cursor: pointer; padding: 4px;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="eyebrow">Calcolatore del Costo Reale</div>
+    <h1 class="title">Quanto vale<br>il tuo tempo?</h1>
+    <p class="subtitle">Converti qualsiasi prezzo in ore di lavoro</p>
+  </div>
+
+  <div class="card">
+
+    <!-- Stipendio -->
+    <div class="section">
+      <span class="label">Il tuo stipendio netto mensile</span>
+      <div class="input-row">
+        <div class="prefix">€</div>
+        <input type="number" id="salary" placeholder="2.000" inputmode="decimal" />
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Immagine -->
+    <div class="section">
+      <span class="label">Immagine con il prezzo</span>
+
+      <div id="upload-zone" class="upload-zone">
+        <span class="upload-icon">📷</span>
+        <div class="upload-text">Scatta una foto o importa dalla galleria</div>
+        <div class="upload-hint">JPG · PNG · WEBP</div>
+        <div class="btn-row" style="margin-top:16px">
+          <button class="btn btn-secondary" onclick="document.getElementById('cam-input').click()">📷 Fotocamera</button>
+          <button class="btn btn-secondary" onclick="document.getElementById('file-input').click()">🖼 Galleria</button>
+        </div>
+      </div>
+
+      <input type="file" id="cam-input"  accept="image/*" capture="environment" onchange="handleFile(this)" />
+      <input type="file" id="file-input" accept="image/*" onchange="handleFile(this)" />
+
+      <!-- Preview -->
+      <div id="preview-area" style="display:none">
+        <img id="preview-img" class="preview-img" src="" alt="preview" />
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="removeImage()">✕ Rimuovi</button>
+          <button class="btn btn-primary" id="analyze-btn" onclick="analyzeImage()">🔍 Analizza</button>
+        </div>
+        <div id="spinner-area" class="spinner-wrap" style="display:none">
+          <div class="spinner"></div>
+          <div class="spinner-label">LETTURA PREZZO IN CORSO</div>
+        </div>
+        <div id="error-box" class="error-box" style="display:none"></div>
+        <div id="price-display" class="price-display fade-up" style="display:none">
+          <div class="price-dot"></div>
+          <div>
+            <div class="price-label">Prezzo rilevato</div>
+            <div class="price-value" id="detected-price-val"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Prezzo manuale -->
+    <div class="section">
+      <span class="label" id="manual-label">Oppure inserisci il prezzo manualmente</span>
+      <div class="input-row">
+        <div class="prefix">€</div>
+        <input type="number" id="manual-price" class="small" placeholder="es. 349,99" inputmode="decimal" oninput="clearDetected(); compute()" />
+      </div>
+    </div>
+
+    <!-- Risultato -->
+    <div id="result-section" style="display:none" class="section fade-up">
+      <div class="divider"></div>
+      <span class="label">Il tuo costo reale</span>
+      <div class="result-card">
+        <div class="result-header">Equivale a lavorare</div>
+        <div class="result-grid">
+          <div class="result-item"><div class="result-num" id="r-anni">0</div><div class="result-unit">Anni</div></div>
+          <div class="result-item"><div class="result-num" id="r-mesi">0</div><div class="result-unit">Mesi</div></div>
+          <div class="result-item"><div class="result-num" id="r-giorni">0</div><div class="result-unit">Giorni</div></div>
+          <div class="result-item"><div class="result-num" id="r-ore">0</div><div class="result-unit">Ore residue</div></div>
+        </div>
+        <div class="result-footer" id="result-footer"></div>
+      </div>
+    </div>
+
+    <div id="hint" class="hint">INSERISCI STIPENDIO E PREZZO PER VEDERE IL RISULTATO</div>
+
+  </div>
+</div>
+
+<!-- Install banner (iOS) -->
+<div id="install-banner" class="install-banner" style="display:none">
+  <div class="install-text">
+    Installa come app: tocca <strong>Condividi</strong> →<br>
+    <strong>"Aggiungi alla schermata Home"</strong>
+  </div>
+  <button class="install-close" onclick="document.getElementById('install-banner').style.display='none'">✕</button>
+</div>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────────────
+  let imageData   = null;   // base64 completa (data:...)
+  let imageType   = null;
+  let detectedPrice = null;
+
+  // ── File handling ──────────────────────────────────────────────────────
+  function handleFile(input) {
+    const file = input.files[0];
+    if (!file) return;
+    imageType = file.type || 'image/jpeg';
+    const reader = new FileReader();
+    reader.onload = e => {
+      imageData = e.target.result;
+      document.getElementById('upload-zone').style.display = 'none';
+      const area = document.getElementById('preview-area');
+      area.style.display = 'block';
+      area.classList.add('fade-up');
+      document.getElementById('preview-img').src = imageData;
+      clearDetected();
+      hideError();
+    };
+    reader.readAsDataURL(file);
+    input.value = '';
+  }
+
+  function removeImage() {
+    imageData = null;
+    detectedPrice = null;
+    document.getElementById('upload-zone').style.display = 'block';
+    document.getElementById('preview-area').style.display = 'none';
+    document.getElementById('price-display').style.display = 'none';
+    hideError();
+    compute();
+  }
+
+  function clearDetected() {
+    detectedPrice = null;
+    document.getElementById('price-display').style.display = 'none';
+    document.getElementById('manual-label').textContent = 'Oppure inserisci il prezzo manualmente';
+  }
+
+  // ── AI Analysis ────────────────────────────────────────────────────────
+  async function analyzeImage() {
+    if (!imageData) return;
+    const btn = document.getElementById('analyze-btn');
+    btn.disabled = true;
+    document.getElementById('spinner-area').style.display = 'block';
+    hideError();
+
+    try {
+      const base64 = imageData.split(',')[1];
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 256,
+          system: `Sei un estrattore di prezzi. Analizza l'immagine e trova il prezzo principale in euro.
+Rispondi SOLO con un JSON valido: {"price": 123.45} oppure {"price": null, "error": "motivo"}.
+Nessun testo aggiuntivo, nessun markdown, solo JSON puro.`,
+          messages: [{
+            role: 'user',
+            content: [
+              { type: 'image', source: { type: 'base64', media_type: imageType, data: base64 } },
+              { type: 'text',  text: 'Trova il prezzo in euro in questa immagine.' }
+            ]
+          }]
+        })
+      });
+
+      const data = await resp.json();
+      const text = (data.content || []).map(b => b.text || '').join('');
+      const clean = text.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(clean);
+
+      if (parsed.price !== null && parsed.price !== undefined) {
+        detectedPrice = parsed.price;
+        document.getElementById('detected-price-val').textContent =
+          '€ ' + Number(parsed.price).toLocaleString('it-IT', { minimumFractionDigits: 2 });
+        const pd = document.getElementById('price-display');
+        pd.style.display = 'flex';
+        pd.classList.add('fade-up');
+        document.getElementById('manual-label').textContent = 'Correggi il prezzo (opzionale)';
+        compute();
+      } else {
+        showError(parsed.error || 'Nessun prezzo trovato. Inseriscilo manualmente.');
+      }
+    } catch (e) {
+      showError('Errore nell\'analisi. Inserisci il prezzo manualmente.');
+    } finally {
+      document.getElementById('spinner-area').style.display = 'none';
+      btn.disabled = false;
+    }
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('error-box');
+    el.textContent = '⚠ ' + msg;
+    el.style.display = 'block';
+  }
+  function hideError() {
+    document.getElementById('error-box').style.display = 'none';
+  }
+
+  // ── Compute ────────────────────────────────────────────────────────────
+  function fmtNum(n) {
+    if (n >= 1) return n.toLocaleString('it-IT', { maximumFractionDigits: 1 });
+    return n.toLocaleString('it-IT', { maximumFractionDigits: 2 });
+  }
+
+  function compute() {
+    const salaryRaw = parseFloat(document.getElementById('salary').value);
+    const manualRaw = document.getElementById('manual-price').value.replace(',', '.');
+    const manualVal = parseFloat(manualRaw);
+
+    const salary = salaryRaw > 0 ? salaryRaw : null;
+    const price  = detectedPrice ?? (manualVal > 0 ? manualVal : null);
+
+    const hint   = document.getElementById('hint');
+    const result = document.getElementById('result-section');
+
+    if (!salary || !price) {
+      hint.style.display   = 'block';
+      result.style.display = 'none';
+      return;
+    }
+
+    // Calcolo corretto: 13 mensilità, 5gg/sett, 8h/giorno, 52 settimane
+    const HOURS_PER_DAY  = 8;
+    const hoursPerYear   = 52 * 5 * HOURS_PER_DAY;   // 2080
+    const hoursPerMonth  = hoursPerYear / 13;          // ~160
+
+    const hourlyRate = (salary * 13) / hoursPerYear;
+    const totalHours = price / hourlyRate;
+
+    // Cascata
+    const years       = Math.floor(totalHours / hoursPerYear);
+    const afterYears  = totalHours % hoursPerYear;
+    const months      = Math.floor(afterYears / hoursPerMonth);
+    const afterMonths = afterYears % hoursPerMonth;
+    const days        = Math.floor(afterMonths / HOURS_PER_DAY);
+    const hours       = Math.round((afterMonths % HOURS_PER_DAY) * 10) / 10;
+
+    document.getElementById('r-anni').textContent   = years;
+    document.getElementById('r-mesi').textContent   = months;
+    document.getElementById('r-giorni').textContent = days;
+    document.getElementById('r-ore').textContent    = fmtNum(hours);
+
+    document.getElementById('result-footer').textContent =
+      'Basato su 13 mensilità · 5gg/sett · 8h/giorno · 2080h/anno · Stipendio €' +
+      salary.toLocaleString('it-IT') + '/mese';
+
+    hint.style.display   = 'none';
+    result.style.display = 'block';
+  }
+
+  // Listen for salary changes
+  document.getElementById('salary').addEventListener('input', compute);
+
+  // ── PWA install banner (iOS Safari) ───────────────────────────────────
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.navigator.standalone === true;
+  if (isIos && !isStandalone) {
+    setTimeout(() => {
+      document.getElementById('install-banner').style.display = 'flex';
+    }, 2000);
+  }
+</script>
+</body>
+</html>
